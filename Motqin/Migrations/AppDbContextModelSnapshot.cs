@@ -215,6 +215,10 @@ namespace Motqin.Migrations
                     b.Property<int>("LessonID")
                         .HasColumnType("int");
 
+                    b.Property<string>("QuestionsCategory")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("Score")
                         .HasColumnType("int");
 
@@ -313,6 +317,10 @@ namespace Motqin.Migrations
 
                     b.Property<int>("LessonID")
                         .HasColumnType("int");
+
+                    b.Property<string>("QuestionCategory")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("QuestionText")
                         .IsRequired()
