@@ -277,10 +277,11 @@ namespace Motqin.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UserId"));
 
                     b.Property<string>("Country")
+                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<byte?>("EducationalStage")
+                    b.Property<byte>("EducationalStage")
                         .HasMaxLength(50)
                         .HasColumnType("tinyint");
 
@@ -288,7 +289,7 @@ namespace Motqin.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<byte?>("GradeLevel")
+                    b.Property<byte>("GradeLevel")
                         .HasColumnType("tinyint");
 
                     b.Property<string>("Name")
