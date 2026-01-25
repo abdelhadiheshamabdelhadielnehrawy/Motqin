@@ -250,15 +250,13 @@ namespace Motqin.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<string>("EducationalStage")
-                        .IsRequired()
+                    b.Property<byte>("EducationalStage")
                         .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("tinyint");
 
-                    b.Property<string>("GradeLevel")
-                        .IsRequired()
+                    b.Property<byte>("GradeLevel")
                         .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("tinyint");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -278,12 +276,20 @@ namespace Motqin.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UserId"));
 
+                    b.Property<string>("Country")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte?>("EducationalStage")
+                        .HasMaxLength(50)
+                        .HasColumnType("tinyint");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("GradeLevel")
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<byte?>("GradeLevel")
+                        .HasColumnType("tinyint");
 
                     b.Property<string>("Name")
                         .IsRequired()
