@@ -250,13 +250,15 @@ namespace Motqin.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<byte>("EducationalStage")
+                    b.Property<string>("EducationalStage")
+                        .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("tinyint");
+                        .HasColumnType("nvarchar(50)");
 
-                    b.Property<byte>("GradeLevel")
+                    b.Property<string>("GradeLevel")
+                        .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("tinyint");
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -282,7 +284,6 @@ namespace Motqin.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<byte>("EducationalStage")
-                        .HasMaxLength(50)
                         .HasColumnType("tinyint");
 
                     b.Property<string>("Email")
