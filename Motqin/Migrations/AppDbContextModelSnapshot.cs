@@ -316,6 +316,9 @@ namespace Motqin.Migrations
                     b.Property<DateTime>("NextReviewDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("RepetitionNumber")
+                        .HasColumnType("int");
+
                     b.Property<int>("ReviewInterval")
                         .HasColumnType("int");
 
@@ -355,11 +358,17 @@ namespace Motqin.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int>("RepetitionNumber")
+                        .HasColumnType("int");
+
                     b.Property<int>("Score")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("StartTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<byte>("StudySessionStatuses")
+                        .HasColumnType("tinyint");
 
                     b.Property<string>("UserID")
                         .IsRequired()
@@ -496,7 +505,13 @@ namespace Motqin.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
                     b.Property<int>("LessonID")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Priority")
                         .HasColumnType("int");
 
                     b.Property<string>("QuestionCategory")
