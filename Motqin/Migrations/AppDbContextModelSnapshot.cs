@@ -404,6 +404,9 @@ namespace Motqin.Migrations
                     b.Property<DateTime>("NextReviewDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("PrevSpacedRepetitionSessionId")
+                        .HasColumnType("int");
+
                     b.Property<int>("RepetitionNumber")
                         .HasColumnType("int");
 
@@ -422,6 +425,8 @@ namespace Motqin.Migrations
                     b.HasKey("PlanID");
 
                     b.HasIndex("LessonID");
+
+                    b.HasIndex("PrevSpacedRepetitionSessionId");
 
                     b.HasIndex("UserID");
 
@@ -917,6 +922,12 @@ namespace Motqin.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
+                    b.HasOne("Motqin.Models.Session.SpacedRepetitionSession", "SpacedRepetitionSession")
+                        .WithMany()
+                        .HasForeignKey("PrevSpacedRepetitionSessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("Motqin.Models.User", "User")
                         .WithMany("StudyPlans")
                         .HasForeignKey("UserID")
@@ -924,6 +935,8 @@ namespace Motqin.Migrations
                         .IsRequired();
 
                     b.Navigation("Lesson");
+
+                    b.Navigation("SpacedRepetitionSession");
 
                     b.Navigation("User");
                 });
