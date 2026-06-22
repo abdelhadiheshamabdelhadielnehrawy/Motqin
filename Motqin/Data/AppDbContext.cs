@@ -65,6 +65,9 @@ namespace Motqin.Data
         public DbSet<WalletTransaction> WalletTransactions { get; set; }
         public DbSet<UserSubscription> UserSubscriptions { get; set; }
 
+        public DbSet<UserLessons> UserToBeStudiedLessons { get; set; }
+        public DbSet<FreeTime> UserFreeTimes { get; set; }
+
         // =========================
         // Fluent API Configuration
         // =========================
@@ -195,6 +198,20 @@ namespace Motqin.Data
             // Payment Configuration 
             // -------------------------------------------------
             modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
+
+
+            modelBuilder.Entity<UserLessons>()
+        .HasKey(x => new { x.UserId, x.LessonId });
+
+            modelBuilder.Entity<UserLessons>()
+                .HasOne(x => x.User)
+                .WithMany(x => x.ToBeStudiedLessons)
+                .HasForeignKey(x => x.UserId);
+
+            modelBuilder.Entity<UserLessons>()
+                .HasOne(x => x.Lesson)
+                .WithMany(x => x.UsersToStudy)
+                .HasForeignKey(x => x.LessonId);
         }
     }
 }

@@ -25,5 +25,6 @@ namespace Motqin.Models
         public virtual ICollection<Question> Questions { get; set; } = new List<Question>();
         public virtual ICollection<SpacedRepetitionSession> StudySessions { get; set; } = new List<SpacedRepetitionSession>();
         public virtual ICollection<StudyPlan> StudyPlans { get; set; } = new List<StudyPlan>();
+        public virtual ICollection<UserLessons> UsersToStudy { get; set; } = [];
     }
 }
