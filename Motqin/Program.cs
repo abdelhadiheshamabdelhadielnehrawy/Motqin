@@ -47,6 +47,7 @@ namespace Motqin
             builder.Services.AddScoped<Services.ISubjectsService, Services.SubjectsService>();
             builder.Services.AddScoped<Services.IPlanService, Services.PlanService>();
             builder.Services.AddScoped<Services.ISessionService, Services.SessionService>();
+            builder.Services.AddScoped<Services.IPlannerService, Services.PlannerService>();
 
             //EmailService
             builder.Services.AddScoped<IEmailService, SendGridEmailService>();

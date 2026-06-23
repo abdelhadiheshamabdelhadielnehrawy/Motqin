@@ -1,11 +1,12 @@
 ﻿using Motqin.Data;
 using Motqin.Models.Session;
+using System.Threading.Tasks;
 
 namespace Motqin.Services
 {
     public interface ISessionService
     {
-        StudySession? GetById(int id);
+        Task<SpacedRepetitionSession?> GetById(int id);
     }
 
     public class SessionService : ISessionService
@@ -17,6 +18,6 @@ namespace Motqin.Services
             this.context = context;
         }
 
-        public StudySession? GetById(int id) => context.StudySessions.Find(id);
+        public async Task<SpacedRepetitionSession?> GetById(int id) => await context.SpacedRepetitionSessions.FindAsync(id);
     }
 }
