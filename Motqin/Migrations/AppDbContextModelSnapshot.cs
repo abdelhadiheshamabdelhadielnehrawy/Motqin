@@ -602,6 +602,9 @@ namespace Motqin.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<byte>("EducationalStage")
                         .HasColumnType("tinyint");
 
@@ -611,6 +614,11 @@ namespace Motqin.Migrations
 
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("bit");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<byte>("GradeLevel")
                         .HasColumnType("tinyint");

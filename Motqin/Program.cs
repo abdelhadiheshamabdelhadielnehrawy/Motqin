@@ -20,6 +20,9 @@ namespace Motqin
             // Add services to the container.
 
             builder.Services.AddControllers();
+
+            builder.Services.AddHttpClient();
+
             // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen(c => {
@@ -76,9 +79,16 @@ namespace Motqin
             //Add Identity
             builder.Services.AddIdentity<User, IdentityRole>(options =>
             {
+                // custom password rules
+                options.Password.RequireDigit = false;
+                options.Password.RequiredLength = 5;
+                options.Password.RequireLowercase = true;
+                options.Password.RequireUppercase = false;
+                options.Password.RequireNonAlphanumeric = false;
+                options.Password.RequiredUniqueChars = 1;
+ 
                 options.SignIn.RequireConfirmedEmail = true;
-
-                // Email Confirmation
+                
                 options.Tokens.EmailConfirmationTokenProvider = TokenOptions.DefaultEmailProvider;
             }
             )
