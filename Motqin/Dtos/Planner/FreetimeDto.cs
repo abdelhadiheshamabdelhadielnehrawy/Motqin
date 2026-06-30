@@ -20,6 +20,6 @@ namespace Motqin.Dtos.Planner
         public DateOnly EndDate { get; set; }
 
         [Required]
-        public Days Days { get; set; }
+        public DayOfWeek Days { get; set; }
     }
 }

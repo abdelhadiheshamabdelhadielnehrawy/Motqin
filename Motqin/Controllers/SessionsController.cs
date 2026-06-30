@@ -16,16 +16,16 @@ namespace Motqin.Controllers
             _sessionService = service;
         }
         [HttpGet("Start/{sessionId}")]
-        public async Task<ActionResult<SpacedRepetitionSession>> StartStudySession(int sessionId, DateTime startTime)
+        public async Task<ActionResult<StudySession>> StartStudySession(int sessionId, TimeOnly startTime, DateOnly date)
         {
             var session = await _sessionService.GetById(sessionId);
             if (session is null) return NotFound();
             session.StartTime = startTime;
-            session.RepetitionNumber++;
+            session.Date = date;
             return Ok(session);
         }
         [HttpGet("End/{sessionId}")]
-        public async Task<ActionResult<SpacedRepetitionSession>> EndStudySession(int sessionId, DateTime endTime, int score)
+        public async Task<ActionResult<StudySession>> EndStudySession(int sessionId, TimeOnly endTime, int score)
         {
             var session = await _sessionService.GetById(sessionId);
             if (session is null) return NotFound();

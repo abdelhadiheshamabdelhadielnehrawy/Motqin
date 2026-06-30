@@ -16,6 +16,6 @@ namespace Motqin.Models
 
         public DateOnly EndDate { get; set; }
 
-        public Days Days { get; set; }
+        public DayOfWeek Days { get; set; }
     }
 }

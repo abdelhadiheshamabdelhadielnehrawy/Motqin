@@ -7,17 +7,25 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Motqin.Models.Session
 {
-    public class SpacedRepetitionSession : StudySession
+    public class SpacedRepetitionSession 
     {
-        [Required]
-        public string QuestionsCategory { get; set; }
+        [Key]
+        public int Id { get; set; }
 
         public int RepetitionNumber { get; set; } = 0;
 
-        public StudySessionStatuses StudySessionStatuses { get; set; }
-
         public int Score { get; set; }
 
-        public virtual ICollection<QuestionDetails> QuestionDetails { get; set; } = new List<QuestionDetails>();
+        public DateOnly LastReviewDate { get; set; }
+
+        public ICollection<StudySession> StudySessions { get; set; } = [];
+
+        public string UserId { get; set; }
+        [ForeignKey("UserId")]
+        public User User { get; set; }
+
+        public int LessonId {  get; set; }
+        [ForeignKey("LessonId")]
+        public Lesson Lesson { get; set; }
     }
 }

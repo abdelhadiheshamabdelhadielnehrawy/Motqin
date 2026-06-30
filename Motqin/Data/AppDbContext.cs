@@ -109,7 +109,7 @@ namespace Motqin.Data
             modelBuilder.Entity<SpacedRepetitionSession>()
                 .HasOne(ss => ss.User)
                 .WithMany(u => u.StudySessions)
-                .HasForeignKey(ss => ss.UserID)
+                .HasForeignKey(ss => ss.UserId)
                 .OnDelete(DeleteBehavior.NoAction);
 
             // -------------------------------------------------
@@ -118,16 +118,7 @@ namespace Motqin.Data
             modelBuilder.Entity<SpacedRepetitionSession>()
                 .HasOne(ss => ss.Lesson)
                 .WithMany(l => l.StudySessions)
-                .HasForeignKey(ss => ss.LessonID)
-                .OnDelete(DeleteBehavior.NoAction);
-
-            // -------------------------------------------------
-            // SpacedRepetitionSession → QuestionDetails (1 : Many)
-            // -------------------------------------------------
-            modelBuilder.Entity<QuestionDetails>()
-                .HasOne(qd => qd.StudySession)
-                .WithMany(ss => ss.QuestionDetails)
-                .HasForeignKey(qd => qd.SessionID)
+                .HasForeignKey(ss => ss.LessonId)
                 .OnDelete(DeleteBehavior.NoAction);
 
             // -------------------------------------------------
