@@ -540,7 +540,7 @@ namespace Motqin.Migrations
                     b.Property<int>("Score")
                         .HasColumnType("int");
 
-                    b.Property<int>("SpacesRepititionSessionId")
+                    b.Property<int?>("SpacesRepititionSessionId")
                         .HasColumnType("int");
 
                     b.Property<TimeOnly>("StartTime")
@@ -1133,9 +1133,7 @@ namespace Motqin.Migrations
 
                     b.HasOne("Motqin.Models.Session.SpacedRepetitionSession", "SpacedRepetitionSession")
                         .WithMany("StudySessions")
-                        .HasForeignKey("SpacesRepititionSessionId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("SpacesRepititionSessionId");
 
                     b.HasOne("Motqin.Models.User", "User")
                         .WithMany()

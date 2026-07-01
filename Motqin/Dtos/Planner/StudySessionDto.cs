@@ -1,6 +1,10 @@
 ﻿namespace Motqin.Dtos.Planner
 {
-    public class StudySessionDto
-    {
-    }
+    public record StudySessionDto
+    (
+        string UserID,
+        DateTime PlannedStart,
+        DateTime PlannedEnd,
+        int? SpacesRepititionSessionId
+    );
 }

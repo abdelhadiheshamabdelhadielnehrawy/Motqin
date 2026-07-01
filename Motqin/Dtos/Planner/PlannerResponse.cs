@@ -1,6 +1,8 @@
 ﻿namespace Motqin.Dtos.Planner
 {
-    public class PlannerResponse
-    {
-    }
+    public record PlannerResponse
+    (
+        List<StudySessionDto> sessions,
+        string OptimizationReasoning
+    );
 }

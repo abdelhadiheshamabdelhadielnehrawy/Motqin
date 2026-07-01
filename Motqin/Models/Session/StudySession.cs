@@ -21,9 +21,9 @@ namespace Motqin.Models.Session
         public StudySessionStatuses Status { get; set; }
         public int Score { get; set; }
 
-        public int SpacesRepititionSessionId { get; set; }
+        public int? SpacesRepititionSessionId { get; set; }
         [ForeignKey("SpacesRepititionSessionId")]
-        public SpacedRepetitionSession SpacedRepetitionSession { get; set; }
+        public SpacedRepetitionSession? SpacedRepetitionSession { get; set; }
 
         [ForeignKey("UserID")]
         public virtual User User { get; set; }
@@ -33,6 +33,5 @@ namespace Motqin.Models.Session
 
         [ForeignKey("LessonID")]
         public virtual Lesson Lesson { get; set; }
-
     }
 }

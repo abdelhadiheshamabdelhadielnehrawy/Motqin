@@ -10,8 +10,11 @@ namespace Motqin.Services
     public interface IPlannerService
     {
         Task<FreeTime> AddFreeTime(FreetimeDto freeTime);
-        Task DeleteFreeTime(int id);
         Task<UserLessons> AddLessonToBeStudied(ToBeStudiedDto userLesson);
+        Task DeleteFreeTime(int id);
+        Task<IEnumerable<FreeTime>> GetFreeTimes(string UserId);
+        Task<IEnumerable<ToReviewDto>> GetLessonsToReview(string UserId);
+        Task<IEnumerable<ToStudyDto>> GetLessonsToStudy(string UserId);
         Task<string> Plan(string UserId);
     }
 
@@ -25,7 +28,8 @@ namespace Motqin.Services
         }
         public async Task<FreeTime> AddFreeTime(FreetimeDto freeTime)
         {
-            var freetime = new FreeTime() { 
+            var freetime = new FreeTime()
+            {
                 UserId = freeTime.UserId,
                 StartTime = freeTime.StartTime,
                 EndTime = freeTime.EndTime,
@@ -58,11 +62,48 @@ namespace Motqin.Services
             await context.SaveChangesAsync();
             return userlesson;
         }
+        public async Task<IEnumerable<ToStudyDto>> GetLessonsToStudy(string UserId) =>
+            await context.UserToBeStudiedLessons
+            .Where(lesson => lesson.UserId == UserId)
+            .Select(s => new ToStudyDto
+            {
+                UserID = s.UserId,
+                SubjectID = s.Lesson.SubjectID,
+                LessonId = s.LessonId,
+                Title = s.Lesson.Title,
+                Difficulty = s.Lesson.Difficulty,
+                EstimatedDuration = s.Lesson.EstimatedDuration
+            })
+            .ToListAsync();
+
+        public async Task<IEnumerable<FreeTime>> GetFreeTimes(string UserId) =>
+            await context.UserFreeTimes
+            .Where(f => f.UserId == UserId)
+            .ToListAsync();
+        public async Task<IEnumerable<ToReviewDto>> GetLessonsToReview(string UserId) =>
+    await context.SpacedRepetitionSessions
+        .Where(s => s.UserId == UserId)
+        .OrderBy(s => s.LastReviewDate)
+        .ThenBy(s => s.RepetitionNumber)
+        .Take(20)
+        .Select(s => new ToReviewDto
+        {
+            UserID = s.UserId,
+            SubjectID = s.Lesson.SubjectID,
+            LessonId = s.LessonId,
+            Title = s.Lesson.Title,
+            Difficulty = s.Lesson.Difficulty,
+            EstimatedDuration = s.Lesson.EstimatedDuration,
+            RepetitionNumber = s.RepetitionNumber,
+            AverageScore = s.Score,
+            LastReviewDate = s.LastReviewDate
+        })
+        .ToListAsync();
 
         public async Task<string> Plan(string UserId)
         {
-            var lessons =  context.UserToBeStudiedLessons.Where(lesson => lesson.UserId == UserId).Select(l => l.Lesson).ToListAsync();
-            var freetimes = context.UserFreeTimes.Where(f => f.UserId == UserId).ToListAsync();
+            var lessons = context.UserToBeStudiedLessons.Where(lesson => lesson.UserId == UserId).Select(l => l.Lesson);
+            var freetimes = context.UserFreeTimes.Where(f => f.UserId == UserId);
             string? apiKey = Environment.GetEnvironmentVariable("GeminiApiKey");
             if (apiKey != null)
             {
@@ -80,7 +121,7 @@ namespace Motqin.Services
                 {
                     Console.WriteLine($"Error: {ex.Message}");
                 }
-                
+
             }
             return string.Empty;
         }
