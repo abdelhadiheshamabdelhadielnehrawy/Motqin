@@ -72,6 +72,9 @@ namespace Motqin.Data
         public DbSet<FreeTime> UserFreeTimes { get; set; }
 
 
+        public DbSet<UserLessons> UserToBeStudiedLessons { get; set; }
+        public DbSet<FreeTime> UserFreeTimes { get; set; }
+
         // =========================
         // Fluent API Configuration
         // =========================
