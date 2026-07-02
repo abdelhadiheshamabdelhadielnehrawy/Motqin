@@ -10,22 +10,5 @@ namespace SchoolApp.API.Data.ViewModels
         public DateTime ExpiresAt { get; set; }
     }
 
-    public class PhoneRegisterDto
-    {
-        [Required(ErrorMessage = "Name is required.")]
-        public string Name { get; set; }
 
-        [Required(ErrorMessage = "Phone number is required.")]
-        [Phone(ErrorMessage = "Invalid phone number format.")]
-        public string PhoneNumber { get; set; }
-    }
-
-    public class PhoneVerifyDto
-    {
-        [Required]
-        public string PhoneNumber { get; set; }
-
-        [Required]
-        public string Code { get; set; }
-    }
 }

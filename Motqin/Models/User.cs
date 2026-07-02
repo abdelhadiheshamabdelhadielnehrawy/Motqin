@@ -15,8 +15,10 @@ namespace Motqin.Models
 
         [StringLength(100)]
         public  string Country { get; set; }
+        public string Region { get; set; }
         public EducationalStage EducationalStage { get; set; }
         public GradeLevel GradeLevel { get; set; }
+        public bool IsProfileComplete { get; set; } = false;
 
         // Navigation properties
         public virtual ICollection<SpacedRepetitionSession> StudySessions { get; set; } = [];
@@ -27,5 +29,7 @@ namespace Motqin.Models
         // for payment
         public virtual Wallet Wallet { get; set; } = null!;
         public virtual ICollection<UserSubscription> Subscriptions { get; set; } = new List<UserSubscription>();
+
+        public virtual ICollection<UserLessons> ToBeStudiedLessons { get; set; } = [];
     }
 }

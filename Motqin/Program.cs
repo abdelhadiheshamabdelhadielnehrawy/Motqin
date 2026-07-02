@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using Microsoft.SemanticKernel;
 using Motqin.Data;
+using Motqin.Middlewares;
 using Motqin.Models;
 using Motqin.Services;
 using Motqin.Services.Payment;
@@ -50,6 +52,7 @@ namespace Motqin
             builder.Services.AddScoped<Services.ISubjectsService, Services.SubjectsService>();
             builder.Services.AddScoped<Services.IPlanService, Services.PlanService>();
             builder.Services.AddScoped<Services.ISessionService, Services.SessionService>();
+            builder.Services.AddScoped<Services.IPlannerService, Services.PlannerService>();
 
             //EmailService
             builder.Services.AddScoped<IEmailService, SendGridEmailService>();
@@ -108,17 +111,31 @@ namespace Motqin
                 options.RequireHttpsMetadata = false;
                 options.TokenValidationParameters = TokenValidationParameters;
             });
+            // Register Semantic Kernel with Google Gemini
+            builder.Services.AddTransient<Kernel>(sp =>
+            {
+                var kernelBuilder = Kernel.CreateBuilder();
+
+                kernelBuilder.AddGoogleAIGeminiChatCompletion(
+                    modelId: "gemini-2.5-flash", // Or "gemini-1.5-flash" depending on performance needs
+                    apiKey: builder.Configuration["Gemini:ApiKey"]!
+                );
+
+                return kernelBuilder.Build();
+            });
             var app = builder.Build();
 
             //Seeding after build
             AppDbInitializer.SeedRolesToDb(app).Wait();
 
             // Configure the HTTP request pipeline.
-            if (app.Environment.IsDevelopment())
+           // if (app.Environment.IsDevelopment())
             {
                 app.UseSwagger();
                 app.UseSwaggerUI(options => options.SwaggerEndpoint("/swagger/v1/swagger.json", "v1"));
             }
+            app.UseMiddleware<ExceptionsMiddleware>(); // Add global exception handling middleware
+
             app.UseCors("AllowAll");
 
             app.UseHttpsRedirection();

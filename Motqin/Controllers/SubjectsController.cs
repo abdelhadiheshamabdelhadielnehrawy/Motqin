@@ -11,7 +11,7 @@ namespace Motqin.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize(Roles = UserRoles.Student)]
+   // [Authorize(Roles = UserRoles.Student)]
 
     public class SubjectsController : ControllerBase
     {

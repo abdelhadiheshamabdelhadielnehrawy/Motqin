@@ -155,6 +155,35 @@ namespace Motqin.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Motqin.Models.Auth.PhoneOtpAttempt", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("BlockedUntil")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LastSentAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ResendCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("WindowStartAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PhoneOtpAttempts");
+                });
+
             modelBuilder.Entity("Motqin.Models.Competition", b =>
                 {
                     b.Property<int>("CompetitionID")
@@ -243,13 +272,51 @@ namespace Motqin.Migrations
                     b.ToTable("DistractionControls");
                 });
 
-            modelBuilder.Entity("Motqin.Models.Lesson", b =>
+            modelBuilder.Entity("Motqin.Models.FreeTime", b =>
                 {
-                    b.Property<int>("LessonID")
+                    b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("LessonID"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Days")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly>("EndTime")
+                        .HasColumnType("time");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("time");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("UserFreeTimes");
+                });
+
+            modelBuilder.Entity("Motqin.Models.Lesson", b =>
+                {
+                    b.Property<int>("LessonId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("LessonId"));
+
+                    b.Property<int>("Difficulty")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("EstimatedDuration")
+                        .HasColumnType("int");
 
                     b.Property<int>("SubjectID")
                         .HasColumnType("int");
@@ -259,7 +326,7 @@ namespace Motqin.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.HasKey("LessonID");
+                    b.HasKey("LessonId");
 
                     b.HasIndex("SubjectID");
 
@@ -399,6 +466,33 @@ namespace Motqin.Migrations
                     b.ToTable("WalletTransactions", (string)null);
                 });
 
+            modelBuilder.Entity("Motqin.Models.PendingPhoneValidation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("ExpirationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsVerified")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("OtpCode")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PendingPhoneValidations");
+                });
+
             modelBuilder.Entity("Motqin.Models.QuestionDetails", b =>
                 {
                     b.Property<int>("DetailID")
@@ -442,21 +536,17 @@ namespace Motqin.Migrations
 
             modelBuilder.Entity("Motqin.Models.Session.SpacedRepetitionSession", b =>
                 {
-                    b.Property<int>("SessionID")
+                    b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SessionID"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<DateTime?>("EndTime")
-                        .HasColumnType("datetime2");
+                    b.Property<DateOnly>("LastReviewDate")
+                        .HasColumnType("date");
 
-                    b.Property<int>("LessonID")
+                    b.Property<int>("LessonId")
                         .HasColumnType("int");
-
-                    b.Property<string>("QuestionsCategory")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("RepetitionNumber")
                         .HasColumnType("int");
@@ -464,59 +554,66 @@ namespace Motqin.Migrations
                     b.Property<int>("Score")
                         .HasColumnType("int");
 
-                    b.Property<DateTime>("StartTime")
-                        .HasColumnType("datetime2");
-
-                    b.Property<byte>("StudySessionStatuses")
-                        .HasColumnType("tinyint");
-
-                    b.Property<int>("SubjectID")
-                        .HasColumnType("int");
-
-                    b.Property<string>("UserID")
+                    b.Property<string>("UserId")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
-                    b.HasKey("SessionID");
+                    b.HasKey("Id");
 
-                    b.HasIndex("LessonID");
+                    b.HasIndex("LessonId");
 
-                    b.HasIndex("SubjectID");
-
-                    b.HasIndex("UserID");
+                    b.HasIndex("UserId");
 
                     b.ToTable("SpacedRepetitionSessions");
                 });
 
             modelBuilder.Entity("Motqin.Models.Session.StudySession", b =>
                 {
-                    b.Property<int>("SessionID")
+                    b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SessionID"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<DateTime?>("EndTime")
-                        .HasColumnType("datetime2");
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly>("EndTime")
+                        .HasColumnType("time");
 
                     b.Property<int>("LessonID")
                         .HasColumnType("int");
 
-                    b.Property<DateTime>("StartTime")
-                        .HasColumnType("datetime2");
+                    b.Property<DateOnly>("PlannedDate")
+                        .HasColumnType("date");
 
-                    b.Property<int>("SubjectID")
+                    b.Property<TimeOnly>("PlannedEndTime")
+                        .HasColumnType("time");
+
+                    b.Property<TimeOnly>("PlannedStartTime")
+                        .HasColumnType("time");
+
+                    b.Property<int>("Score")
                         .HasColumnType("int");
+
+                    b.Property<int?>("SpacesRepititionSessionId")
+                        .HasColumnType("int");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("time");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
 
                     b.Property<string>("UserID")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
-                    b.HasKey("SessionID");
+                    b.HasKey("Id");
 
                     b.HasIndex("LessonID");
 
-                    b.HasIndex("SubjectID");
+                    b.HasIndex("SpacesRepititionSessionId");
 
                     b.HasIndex("UserID");
 
@@ -581,6 +678,9 @@ namespace Motqin.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<DateOnly>("ExamDate")
+                        .HasColumnType("date");
+
                     b.Property<string>("GradeLevel")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -634,6 +734,9 @@ namespace Motqin.Migrations
                     b.Property<byte>("GradeLevel")
                         .HasColumnType("tinyint");
 
+                    b.Property<bool>("IsProfileComplete")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("bit");
 
@@ -656,6 +759,10 @@ namespace Motqin.Migrations
 
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("bit");
+
+                    b.Property<string>("Region")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
@@ -770,6 +877,27 @@ namespace Motqin.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("UserDeletedQuestions");
+                });
+
+            modelBuilder.Entity("Motqin.Models.UserLessons", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("LessonId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Complted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.HasKey("UserId", "LessonId");
+
+                    b.HasIndex("LessonId");
+
+                    b.ToTable("UserToBeStudiedLessons");
                 });
 
             modelBuilder.Entity("Question", b =>
@@ -1025,9 +1153,9 @@ namespace Motqin.Migrations
                         .IsRequired();
 
                     b.HasOne("Motqin.Models.Session.SpacedRepetitionSession", "StudySession")
-                        .WithMany("QuestionDetails")
+                        .WithMany()
                         .HasForeignKey("SessionID")
-                        .OnDelete(DeleteBehavior.NoAction)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("Motqin.Models.UserAddedQuestion", null)
@@ -1043,25 +1171,17 @@ namespace Motqin.Migrations
                 {
                     b.HasOne("Motqin.Models.Lesson", "Lesson")
                         .WithMany("StudySessions")
-                        .HasForeignKey("LessonID")
+                        .HasForeignKey("LessonId")
                         .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.HasOne("Motqin.Models.Lesson", "Subject")
-                        .WithMany()
-                        .HasForeignKey("SubjectID")
-                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("Motqin.Models.User", "User")
                         .WithMany("StudySessions")
-                        .HasForeignKey("UserID")
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
                     b.Navigation("Lesson");
-
-                    b.Navigation("Subject");
 
                     b.Navigation("User");
                 });
@@ -1074,11 +1194,9 @@ namespace Motqin.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Motqin.Models.Lesson", "Subject")
-                        .WithMany()
-                        .HasForeignKey("SubjectID")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                    b.HasOne("Motqin.Models.Session.SpacedRepetitionSession", "SpacedRepetitionSession")
+                        .WithMany("StudySessions")
+                        .HasForeignKey("SpacesRepititionSessionId");
 
                     b.HasOne("Motqin.Models.User", "User")
                         .WithMany()
@@ -1088,7 +1206,7 @@ namespace Motqin.Migrations
 
                     b.Navigation("Lesson");
 
-                    b.Navigation("Subject");
+                    b.Navigation("SpacedRepetitionSession");
 
                     b.Navigation("User");
                 });
@@ -1150,6 +1268,25 @@ namespace Motqin.Migrations
                     b.Navigation("StudySession");
                 });
 
+            modelBuilder.Entity("Motqin.Models.UserLessons", b =>
+                {
+                    b.HasOne("Motqin.Models.Lesson", "Lesson")
+                        .WithMany("UsersToStudy")
+                        .HasForeignKey("LessonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Motqin.Models.User", "User")
+                        .WithMany("ToBeStudiedLessons")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Lesson");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Question", b =>
                 {
                     b.HasOne("Motqin.Models.Lesson", "Lesson")
@@ -1184,6 +1321,8 @@ namespace Motqin.Migrations
                     b.Navigation("StudyPlans");
 
                     b.Navigation("StudySessions");
+
+                    b.Navigation("UsersToStudy");
                 });
 
             modelBuilder.Entity("Motqin.Models.Payment.Wallet", b =>
@@ -1193,7 +1332,7 @@ namespace Motqin.Migrations
 
             modelBuilder.Entity("Motqin.Models.Session.SpacedRepetitionSession", b =>
                 {
-                    b.Navigation("QuestionDetails");
+                    b.Navigation("StudySessions");
                 });
 
             modelBuilder.Entity("Motqin.Models.Subject", b =>
@@ -1212,6 +1351,8 @@ namespace Motqin.Migrations
                     b.Navigation("StudySessions");
 
                     b.Navigation("Subscriptions");
+
+                    b.Navigation("ToBeStudiedLessons");
 
                     b.Navigation("Wallet")
                         .IsRequired();

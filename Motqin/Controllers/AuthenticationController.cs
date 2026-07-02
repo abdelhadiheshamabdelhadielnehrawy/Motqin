@@ -10,6 +10,7 @@ using Motqin.Dtos.Authentication;
 using Motqin.Dtos.Authentication.Motqin.Dtos.Authentication;
 using Motqin.Enums;
 using Motqin.Models;
+using Motqin.Models.Auth;
 using Motqin.Services;
 using SchoolApp.API.Data.Models;
 using SchoolApp.API.Data.ViewModels;
@@ -49,6 +50,11 @@ namespace Motqin.Controllers
             _httpClientFactory = httpClientFactory;
         }
 
+        private const int ResendCooldownSeconds = 60;
+        private const int MaxResendsPerWindow = 5;
+        private const int ResendWindowMinutes = 15;
+        private const int BlockDurationMinutes = 15;
+
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] UserRegisterDto userRegisterDto)
         {
@@ -69,7 +75,7 @@ namespace Motqin.Controllers
                     return BadRequest(new
                     {
                         Message = "Registration Failed",
-                        Code = "UnconfirmedAccount", 
+                        Code = "UnconfirmedAccount",
                         Errors = new Dictionary<string, List<string>>
             {
                 { "Email", new List<string> { "An account with this email was created but not verified. Please check your inbox or request a new verification link." } }
@@ -81,7 +87,7 @@ namespace Motqin.Controllers
                 return BadRequest(new
                 {
                     Message = "Registration Failed",
-                    Code = "DuplicateAccount", 
+                    Code = "DuplicateAccount",
                     Errors = new Dictionary<string, List<string>>
         {
             { "Email", new List<string> { $"The email {userRegisterDto.EmailAddress} is already in use. Please log in." } }
@@ -92,16 +98,16 @@ namespace Motqin.Controllers
             User newUser = new User()
             {
 
-                UserName = userRegisterDto.EmailAddress, 
+                UserName = userRegisterDto.EmailAddress,
                 Email = userRegisterDto.EmailAddress,
-                FullName = userRegisterDto.UserName,     
+                FullName = userRegisterDto.UserName,
                 EmailConfirmed = false,
                 SecurityStamp = Guid.NewGuid().ToString(),
                 CreatedAt = DateTime.UtcNow,
 
                 //  default values 
-                Country = "Egypt", 
-                EducationalStage = EducationalStage.Secondary, 
+                Country = "Egypt",
+                EducationalStage = EducationalStage.Secondary,
                 GradeLevel = GradeLevel.Third
             };
             var result = await _userManager.CreateAsync(newUser, userRegisterDto.Password);
@@ -151,11 +157,11 @@ namespace Motqin.Controllers
             }
 
 
-                var identityErrors = new Dictionary<string, List<string>>();
+            var identityErrors = new Dictionary<string, List<string>>();
 
             foreach (var error in result.Errors)
             {
-                
+
                 if (error.Code.StartsWith("Password"))
                 {
                     if (!identityErrors.ContainsKey("Password")) identityErrors["Password"] = new List<string>();
@@ -182,7 +188,7 @@ namespace Motqin.Controllers
             }
 
             return BadRequest(new { Message = "Validation Failed", Errors = identityErrors });
-        
+
         }
 
         [HttpPost("verify-email")]
@@ -225,14 +231,14 @@ namespace Motqin.Controllers
                 return BadRequest("Please, provide all required fields");
             }
 
-          
+
 
             var userExists = await _userManager.FindByEmailAsync(loginDto.EmailAddress);
 
             if (userExists != null && await _userManager.CheckPasswordAsync(userExists, loginDto.Password)) // guaranteed that the email is not null
                                                                                                             // to pass it to user manager.
             {
-                
+
                 if (!await _userManager.IsEmailConfirmedAsync(userExists))
                 {
                     return Unauthorized("Email is not confirmed. Please check your inbox.");
@@ -302,7 +308,7 @@ namespace Motqin.Controllers
             var userRoles = await _userManager.GetRolesAsync(user);
             foreach (var userRole in userRoles)
             {
-                authClaims.Add(new Claim(ClaimTypes.Role, userRole)); 
+                authClaims.Add(new Claim(ClaimTypes.Role, userRole));
             }
 
 
@@ -351,181 +357,399 @@ namespace Motqin.Controllers
             return response;
         }
 
-        
 
-[HttpPost("google")]
-    public async Task<IActionResult> GoogleRegesterOrLogin([FromBody] GoogleRegesterOrLoginDto model)
-    {
-        if (string.IsNullOrWhiteSpace(model.IdToken))
-            return BadRequest("Invalid request");
 
-        GoogleJsonWebSignature.Payload payload;
-
-        try
+        [HttpPost("google")]
+        public async Task<IActionResult> GoogleRegesterOrLogin([FromBody] GoogleRegesterOrLoginDto model)
         {
-            payload = await GoogleJsonWebSignature.ValidateAsync(model.IdToken,
-                new GoogleJsonWebSignature.ValidationSettings
-                {
-                    Audience = new List<string>
+            if (string.IsNullOrWhiteSpace(model.IdToken))
+                return BadRequest("Invalid request");
+
+            GoogleJsonWebSignature.Payload payload;
+
+            try
+            {
+                payload = await GoogleJsonWebSignature.ValidateAsync(model.IdToken,
+                    new GoogleJsonWebSignature.ValidationSettings
                     {
+                        Audience = new List<string>
+                        {
                     _configuration["GoogleAuthSettings:ClientId"]
-                    }
-                });
-        }
-        catch
-        {
-            return BadRequest("Invalid Google token");
-        }
-
-        // Check if user already exists
-        var user = await _userManager.FindByEmailAsync(payload.Email);
-
-        if (user == null)
-        {
-            user = new User
+                        }
+                    });
+            }
+            catch
             {
-                UserName = payload.Email,                
-                Email = payload.Email,
-                FullName = payload.Name,                 
-                EmailConfirmed = true,
-                SecurityStamp = Guid.NewGuid().ToString(),
-                CreatedAt = DateTime.UtcNow,
-
-                Country = "Egypt",
-                EducationalStage = EducationalStage.Secondary,
-                GradeLevel = GradeLevel.Third
-            };
-
-            var result = await _userManager.CreateAsync(user);
-            if (!result.Succeeded)
-                return BadRequest("User creation failed");
-
-            await _userManager.AddToRoleAsync(user, UserRoles.Student);
-        }
-
-        // Generate your JWT
-        var token = await GenerateJWTTokenAsync(user, null);
-
-        return Ok(token);
-    }
-        [HttpPost("register-phone")]
-        public async Task<IActionResult> RegisterPhone([FromBody] PhoneRegisterDto dto)
-        {
-            if (!ModelState.IsValid)/// model validation
-            {
-                return BadRequest(new { Message = "Validation Failed", Errors = ModelState });
+                return BadRequest("Invalid Google token");
             }
 
-            // 1. Check if the phone number already exists
-            var existingUser = await _userManager.Users.FirstOrDefaultAsync(u => u.PhoneNumber == dto.PhoneNumber);
-            // exist virified , or not verified
-            if (existingUser != null)
-            {
-                if (existingUser.PhoneNumberConfirmed)
-                {
-                    return BadRequest(new { Message = "This phone number is already registered. Please log in." });
-                }
-
-                // 2. If they exist but never verified their phone, just generate and send a NEW code
-                var resendCode = await _userManager.GenerateChangePhoneNumberTokenAsync(existingUser, existingUser.PhoneNumber);
-
-                // TODO: Call your SMS service provider here to send 'resendCode' to existingUser.PhoneNumber
-
-                return Ok(new { Message = "Account exists but is unverified. A new SMS code has been sent." });
-            }
-
-            // 3. Create the new User
-            User newUser = new User()
-            {
-                UserName = dto.PhoneNumber, 
-                PhoneNumber = dto.PhoneNumber,
-                CreatedAt = DateTime.UtcNow,
-
-                // default values
-                PhoneNumberConfirmed = false,
-                FullName = dto.Name, // Using the duplicate-friendly property we discussed
-                Email = $"{dto.PhoneNumber}@motqin.internal", // Dummy email to bypass Identity's unique email requirement
-                SecurityStamp = Guid.NewGuid().ToString(),
-                Country = "Egypt",
-                EducationalStage = EducationalStage.Secondary,
-                GradeLevel = GradeLevel.Third
-            };
-
-            // 4. Generate a random complex password to satisfy Identity's password rules
-
-            // (Guid + uppercase + lowercase + number + special character)
-            string randomGeneratedPassword = Guid.NewGuid().ToString() + "Aa1@";
-
-            var result = await _userManager.CreateAsync(newUser, randomGeneratedPassword);
-
-            if (result.Succeeded)
-            {
-                await _userManager.AddToRoleAsync(newUser, UserRoles.Student);
-
-                // 5. Generate the 6-digit SMS OTP Token
-                var code = await _userManager.GenerateChangePhoneNumberTokenAsync(newUser, newUser.PhoneNumber);
-
-                try
-                {
-                    // TODO: Call your SMS provider (e.g., Twilio, Infobip, Vodafone) here
-                    // await _smsService.SendSmsAsync(newUser.PhoneNumber, $"Your Motqin verification code is: {code}");
-
-                    return Ok(new { Message = $"Registration successful. Please check your phone for the verification code, your code is {code}" });
-                }
-                catch (Exception)
-                {
-                    return Ok(new { Message = "Registration successful, but SMS failed to send. Please request a new code.", RequiresSmsResend = true });
-                }
-            }
-
-            // 6.Handle unexpected Identity errors
-            var identityErrors = result.Errors.Select(e => e.Description).ToList();
-            return BadRequest(new { Message = "Registration Failed", Errors = identityErrors });
-        }
-
-
-        [HttpPost("verify-phone")]
-        public async Task<IActionResult> VerifyPhone([FromBody] PhoneVerifyDto dto)
-        {
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(new { Message = "Validation Failed", Errors = ModelState });
-            }
-
-            // 1. Find the user
-            var user = await _userManager.Users.FirstOrDefaultAsync(u => u.PhoneNumber == dto.PhoneNumber);
+            // Check if user already exists
+            var user = await _userManager.FindByEmailAsync(payload.Email);
 
             if (user == null)
             {
-                return BadRequest(new { Message = "Invalid phone number." });
-            }
-
-            if (user.PhoneNumberConfirmed)
-            {
-                return BadRequest(new { Message = "This phone number is already verified." });
-            }
-
-            // 2. Validate the SMS code
-            var isVerified = await _userManager.VerifyChangePhoneNumberTokenAsync(user, dto.Code, user.PhoneNumber);
-
-            if (isVerified)
-            {
-                // 3. Mark the phone as confirmed in the database
-                user.PhoneNumberConfirmed = true;
-                await _userManager.UpdateAsync(user);
-
-                // 4. Best UX: Automatically log them in by returning a JWT token right now
-                var token = await GenerateJWTTokenAsync(user, null);
-
-                return Ok(new
+                user = new User
                 {
-                    Message = "Phone number verified successfully.",
-                    Token = token // The frontend saves this and redirects them to the main screen
-                });
+                    UserName = payload.Email,
+                    Email = payload.Email,
+                    FullName = payload.Name,
+                    EmailConfirmed = true,
+                    SecurityStamp = Guid.NewGuid().ToString(),
+                    CreatedAt = DateTime.UtcNow,
+
+                    Country = "Egypt",
+                    EducationalStage = EducationalStage.Secondary,
+                    GradeLevel = GradeLevel.Third
+                };
+
+                var result = await _userManager.CreateAsync(user);
+                if (!result.Succeeded)
+                    return BadRequest("User creation failed");
+
+                await _userManager.AddToRoleAsync(user, UserRoles.Student);
             }
 
-            return BadRequest(new { Message = "Invalid or expired verification code." });
+            // Generate your JWT
+            var token = await GenerateJWTTokenAsync(user, null);
+
+            return Ok(token);
         }
+        // =======================================================
+        // STEP 1: REQUEST OTP
+        // =======================================================
+
+        // =======================================================
+        // STEP 1: REQUEST OTP  (now with resend cooldown + max-resend limiting)
+        // =======================================================
+        [HttpPost("phone-login-request")]
+        public async Task<IActionResult> PhoneLoginRequest([FromBody] PhoneLoginRequestDto dto)
+        {
+            if (!ModelState.IsValid) return BadRequest(ModelState);
+
+            var existingUser = await _userManager.Users
+                .FirstOrDefaultAsync(u => u.PhoneNumber == dto.PhoneNumber);
+
+            // CHANGED: an "old user" now requires a completed profile, not just PhoneNumberConfirmed
+            bool isOldUser = existingUser != null
+                && existingUser.PhoneNumberConfirmed
+                && existingUser.IsProfileComplete;
+
+            // NEW: rate-limit tracking lives in its own table (PhoneOtpAttempt), applied to ALL numbers.
+            // Fetch or create the tracking row for this phone number.
+            var otpAttempt = await _context.PhoneOtpAttempts
+                .FirstOrDefaultAsync(a => a.PhoneNumber == dto.PhoneNumber);
+
+            if (otpAttempt == null)
+            {
+                otpAttempt = new PhoneOtpAttempt { PhoneNumber = dto.PhoneNumber };
+                _context.PhoneOtpAttempts.Add(otpAttempt);
+            }
+
+            // NEW: enforce cooldown + max-resend BEFORE generating or sending anything.
+            // Returns a 429 result if the user must wait or is temporarily blocked.
+            var limitResult = CheckOtpRateLimit(otpAttempt);
+            if (limitResult != null)
+            {
+                // Persist the row if it was just created, so tracking sticks across requests.
+                await _context.SaveChangesAsync();
+                return limitResult;
+            }
+
+            string code;
+
+            if (isOldUser)
+            {
+                // OLD USER: Identity's built-in token (not stored in our tables)
+                code = await _userManager.GenerateChangePhoneNumberTokenAsync(
+                    existingUser!, existingUser!.PhoneNumber);
+            }
+            else
+            {
+                // NEW / incomplete USER: our own OTP, stored in PendingPhoneValidations.
+                // CHANGED: uses a cryptographically secure generator instead of System.Random.
+                code = GenerateSecureOtp();
+
+                // Upsert the pending-signup record (this table now holds ONLY the OTP, not rate-limit state)
+                var pendingAuth = await _context.PendingPhoneValidations
+                    .FirstOrDefaultAsync(p => p.PhoneNumber == dto.PhoneNumber);
+
+                if (pendingAuth == null)
+                {
+                    pendingAuth = new PendingPhoneValidation { PhoneNumber = dto.PhoneNumber };
+                    _context.PendingPhoneValidations.Add(pendingAuth);
+                }
+
+                pendingAuth.OtpCode = code;
+                pendingAuth.ExpirationTime = DateTime.UtcNow.AddMinutes(10); // Expires in 10 mins
+                pendingAuth.IsVerified = false;
+            }
+
+            // NEW: record the successful send — updates counters and may trip a temporary block.
+            RegisterOtpSend(otpAttempt);
+
+            await _context.SaveChangesAsync();
+
+            // TODO: Actually send the SMS via your provider (SMS Misr / VictoryLink)
+            // await _smsService.SendSmsAsync(dto.PhoneNumber, $"Your Motqin verification code is: {code}");
+
+            return Ok(new
+            {
+                Message = $"OTP sent successfully. Debug Code: {code}",
+                IsNewUser = !isOldUser,
+                // NEW: fields the frontend uses to drive the resend countdown + "attempts left" UI
+                ResendCooldownSeconds = ResendCooldownSeconds,
+                ResendsRemaining = Math.Max(0, MaxResendsPerWindow - otpAttempt.ResendCount)
+            });
+        }
+
+
+        // Helper: cryptographically secure 6-digit OTP
+        private static string GenerateSecureOtp()
+        {
+            return System.Security.Cryptography.RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+        }
+
+        // =======================================================
+        // STEP 2: VERIFY OTP
+        // =======================================================
+        [HttpPost("phone-verify")]
+        public async Task<IActionResult> PhoneVerify([FromBody] PhoneVerifyDto dto)
+        {
+            if (!ModelState.IsValid) return BadRequest(ModelState);
+
+            var existingUser = await _userManager.Users.FirstOrDefaultAsync(u => u.PhoneNumber == dto.PhoneNumber);
+
+            if (existingUser != null && existingUser.PhoneNumberConfirmed)
+            {
+                var isValid = await _userManager.VerifyChangePhoneNumberTokenAsync(existingUser, dto.Code, existingUser.PhoneNumber);
+                if (!isValid) return BadRequest(new { Message = "Invalid or expired code." });
+
+                // Even if PhoneNumberConfirmed is true, don't trust it alone — confirm profile is actually complete
+                if (!existingUser.IsProfileComplete)
+                {
+                    return Ok(new
+                    {
+                        Message = "Phone verified, but profile is incomplete. Please complete your profile.",
+                        NeedsSignup = true
+                    });
+                }
+
+                var token = await GenerateJWTTokenAsync(existingUser, null);
+                return Ok(new { Message = "Login successful.", Token = token, NeedsSignup = false });
+            }
+
+            var pendingAuth = await _context.PendingPhoneValidations.FirstOrDefaultAsync(p => p.PhoneNumber == dto.PhoneNumber);
+
+            if (pendingAuth == null)
+                return BadRequest(new { Message = "No pending authentication found for this number." });
+
+            if (pendingAuth.ExpirationTime < DateTime.UtcNow)
+                return BadRequest(new { Message = "The code has expired. Please request a new one." });
+
+            if (pendingAuth.OtpCode != dto.Code)
+                return BadRequest(new { Message = "Invalid verification code." });
+
+            pendingAuth.IsVerified = true;
+            await _context.SaveChangesAsync();
+
+            return Ok(new { Message = "Phone verified. Please complete your profile.", NeedsSignup = true });
+        }
+
+        // =======================================================
+        // STEP 3: COMPLETE PROFILE
+        // =======================================================
+        [HttpPost("phone-complete-signup")]
+        public async Task<IActionResult> PhoneCompleteSignup([FromBody] PhoneCompleteSignupDto dto)
+        {
+            if (!ModelState.IsValid) return BadRequest(ModelState);
+
+            // Case A: brand-new user finishing signup via the pending table
+            var pendingAuth = await _context.PendingPhoneValidations.FirstOrDefaultAsync(p => p.PhoneNumber == dto.PhoneNumber);
+
+            var existingUser = await _userManager.Users.FirstOrDefaultAsync(u => u.PhoneNumber == dto.PhoneNumber);
+
+            if (existingUser != null)
+            {
+                // Case B: user row already exists but profile was never completed (e.g. created outside this flow)
+                if (!existingUser.PhoneNumberConfirmed)
+                    return Unauthorized(new { Message = "You must verify your phone number before completing registration." });
+
+                existingUser.FullName = dto.Name;
+                existingUser.Region = dto.Region;
+                existingUser.IsProfileComplete = true;
+
+                var updateResult = await _userManager.UpdateAsync(existingUser);
+                if (!updateResult.Succeeded)
+                    return BadRequest(new { Message = "Failed to update profile.", Errors = updateResult.Errors.Select(e => e.Description) });
+
+                if (pendingAuth != null)
+                {
+                    _context.PendingPhoneValidations.Remove(pendingAuth);
+                    await _context.SaveChangesAsync();
+                }
+
+                var existingUserToken = await GenerateJWTTokenAsync(existingUser, null);
+                return Ok(new { Message = "Profile completed.", Token = existingUserToken });
+            }
+
+            if (pendingAuth == null || !pendingAuth.IsVerified)
+            {
+                return Unauthorized(new { Message = "You must verify your phone number before completing registration." });
+            }
+
+            User newUser = new User()
+            {
+                UserName = dto.PhoneNumber,
+                PhoneNumber = dto.PhoneNumber,
+                FullName = dto.Name,
+                Region = dto.Region,
+                PhoneNumberConfirmed = true,
+                IsProfileComplete = true, // explicit flag, decoupled from PhoneNumberConfirmed
+                Email = $"{dto.PhoneNumber}@motqin.internal",
+                SecurityStamp = Guid.NewGuid().ToString(),
+                CreatedAt = DateTime.UtcNow,
+                Country = "Egypt",
+                EducationalStage = EducationalStage.Secondary,
+                GradeLevel = GradeLevel.Third
+            };
+
+            string randomPassword = Guid.NewGuid().ToString() + "Aa1@";
+            var result = await _userManager.CreateAsync(newUser, randomPassword);
+
+            if (!result.Succeeded)
+                return BadRequest(new { Message = "Failed to create account.", Errors = result.Errors.Select(e => e.Description) });
+
+            await _userManager.AddToRoleAsync(newUser, UserRoles.Student);
+
+            _context.PendingPhoneValidations.Remove(pendingAuth);
+            await _context.SaveChangesAsync();
+
+            var token = await GenerateJWTTokenAsync(newUser, null);
+
+            return Ok(new
+            {
+                Message = "Account creation complete.",
+                Token = token
+            });
+        }
+        //[HttpPost("register-phone")]
+        //public async Task<IActionResult> RegisterPhone([FromBody] PhoneRegisterDto dto)
+        //{
+        //    if (!ModelState.IsValid)/// model validation
+        //    {
+        //        return BadRequest(new { Message = "Validation Failed", Errors = ModelState });
+        //    }
+
+        //    // 1. Check if the phone number already exists
+        //    var existingUser = await _userManager.Users.FirstOrDefaultAsync(u => u.PhoneNumber == dto.PhoneNumber);
+        //    // exist virified , or not verified
+        //    if (existingUser != null)
+        //    {
+        //        if (existingUser.PhoneNumberConfirmed)
+        //        {
+        //            return BadRequest(new { Message = "This phone number is already registered. Please log in." });
+        //        }
+
+        //        // 2. If they exist but never verified their phone, just generate and send a NEW code
+        //        var resendCode = await _userManager.GenerateChangePhoneNumberTokenAsync(existingUser, existingUser.PhoneNumber);
+
+        //        // TODO: Call your SMS service provider here to send 'resendCode' to existingUser.PhoneNumber
+
+        //        return Ok(new { Message = "Account exists but is unverified. A new SMS code has been sent." });
+        //    }
+
+        //    // 3. Create the new User
+        //    User newUser = new User()
+        //    {
+        //        UserName = dto.PhoneNumber, 
+        //        PhoneNumber = dto.PhoneNumber,
+        //        CreatedAt = DateTime.UtcNow,
+
+        //        // default values
+        //        PhoneNumberConfirmed = false,
+        //        FullName = dto.Name, // Using the duplicate-friendly property we discussed
+        //        Email = $"{dto.PhoneNumber}@motqin.internal", // Dummy email to bypass Identity's unique email requirement
+        //        SecurityStamp = Guid.NewGuid().ToString(),
+        //        Country = "Egypt",
+        //        EducationalStage = EducationalStage.Secondary,
+        //        GradeLevel = GradeLevel.Third
+        //    };
+
+        //    // 4. Generate a random complex password to satisfy Identity's password rules
+
+        //    // (Guid + uppercase + lowercase + number + special character)
+        //    string randomGeneratedPassword = Guid.NewGuid().ToString() + "Aa1@";
+
+        //    var result = await _userManager.CreateAsync(newUser, randomGeneratedPassword);
+
+        //    if (result.Succeeded)
+        //    {
+        //        await _userManager.AddToRoleAsync(newUser, UserRoles.Student);
+
+        //        // 5. Generate the 6-digit SMS OTP Token
+        //        var code = await _userManager.GenerateChangePhoneNumberTokenAsync(newUser, newUser.PhoneNumber);
+
+        //        try
+        //        {
+        //            // TODO: Call your SMS provider (e.g., Twilio, Infobip, Vodafone) here
+        //            // await _smsService.SendSmsAsync(newUser.PhoneNumber, $"Your Motqin verification code is: {code}");
+
+        //            return Ok(new { Message = $"Registration successful. Please check your phone for the verification code, your code is {code}" });
+        //        }
+        //        catch (Exception)
+        //        {
+        //            return Ok(new { Message = "Registration successful, but SMS failed to send. Please request a new code.", RequiresSmsResend = true });
+        //        }
+        //    }
+
+        //    // 6.Handle unexpected Identity errors
+        //    var identityErrors = result.Errors.Select(e => e.Description).ToList();
+        //    return BadRequest(new { Message = "Registration Failed", Errors = identityErrors });
+        //}
+
+
+        //[HttpPost("verify-phone")]
+        //public async Task<IActionResult> VerifyPhone([FromBody] PhoneVerifyDto dto)
+        //{
+        //    if (!ModelState.IsValid)
+        //    {
+        //        return BadRequest(new { Message = "Validation Failed", Errors = ModelState });
+        //    }
+
+        //    // 1. Find the user
+        //    var user = await _userManager.Users.FirstOrDefaultAsync(u => u.PhoneNumber == dto.PhoneNumber);
+
+        //    if (user == null)
+        //    {
+        //        return BadRequest(new { Message = "Invalid phone number." });
+        //    }
+
+        //    if (user.PhoneNumberConfirmed)
+        //    {
+        //        return BadRequest(new { Message = "This phone number is already verified." });
+        //    }
+
+        //    // 2. Validate the SMS code
+        //    var isVerified = await _userManager.VerifyChangePhoneNumberTokenAsync(user, dto.Code, user.PhoneNumber);
+
+        //    if (isVerified)
+        //    {
+        //        // 3. Mark the phone as confirmed in the database
+        //        user.PhoneNumberConfirmed = true;
+        //        await _userManager.UpdateAsync(user);
+
+        //        // 4. Best UX: Automatically log them in by returning a JWT token right now
+        //        var token = await GenerateJWTTokenAsync(user, null);
+
+        //        return Ok(new
+        //        {
+        //            Message = "Phone number verified successfully.",
+        //            Token = token // The frontend saves this and redirects them to the main screen
+        //        });
+        //    }
+
+        //    return BadRequest(new { Message = "Invalid or expired verification code." });
+        //}
 
         [HttpPost("facebook")]
         public async Task<IActionResult> FacebookLogin([FromBody] FacebookLoginDto model)
@@ -577,10 +801,10 @@ namespace Motqin.Controllers
                 user = new User
                 {
                     Email = facebookUser.Email,
-                    UserName = facebookUser.Email, 
-                    EmailConfirmed = true,         
+                    UserName = facebookUser.Email,
+                    EmailConfirmed = true,
                     SecurityStamp = Guid.NewGuid().ToString(),
-                    FullName = facebookUser.Name,  
+                    FullName = facebookUser.Name,
                     CreatedAt = DateTime.UtcNow,
 
                     // Your default values
@@ -601,7 +825,59 @@ namespace Motqin.Controllers
 
             return Ok(token);
         }
+        // Returns null if allowed; otherwise an IActionResult describing the rejection.
+        private IActionResult? CheckOtpRateLimit(PhoneOtpAttempt record)   // CHANGED: PendingPhoneValidation → PhoneOtpAttempt
+        {
+            var now = DateTime.UtcNow;
+            // 1. Currently blocked?
+            if (record.BlockedUntil.HasValue && record.BlockedUntil.Value > now)
+            {
+                var retryAfter = (int)Math.Ceiling((record.BlockedUntil.Value - now).TotalSeconds);
+                return StatusCode(429, new
+                {
+                    Message = "Too many OTP requests. Please try again later.",
+                    RetryAfterSeconds = retryAfter,
+                    Blocked = true
+                });
+            }
+            // 2. Cooldown between sends?
+            if (record.LastSentAt.HasValue)
+            {
+                var elapsed = (now - record.LastSentAt.Value).TotalSeconds;
+                if (elapsed < ResendCooldownSeconds)
+                {
+                    var wait = (int)Math.Ceiling(ResendCooldownSeconds - elapsed);
+                    return StatusCode(429, new
+                    {
+                        Message = "Please wait before requesting another code.",
+                        RetryAfterSeconds = wait,
+                        Blocked = false
+                    });
+                }
+            }
+            return null; // allowed
+        }
 
+        // Call AFTER a successful send to update counters. May set a block.
+        private void RegisterOtpSend(PhoneOtpAttempt record)   // CHANGED: PendingPhoneValidation → PhoneOtpAttempt
+        {
+            var now = DateTime.UtcNow;
+            // Reset the window if it has lapsed (or never started)
+            if (!record.WindowStartAt.HasValue ||
+                (now - record.WindowStartAt.Value).TotalMinutes >= ResendWindowMinutes)
+            {
+                record.WindowStartAt = now;
+                record.ResendCount = 0;
+            }
+            record.ResendCount++;
+            record.LastSentAt = now;
+            // Tripped the limit → block further requests
+            if (record.ResendCount >= MaxResendsPerWindow)
+            {
+                record.BlockedUntil = now.AddMinutes(BlockDurationMinutes);
+            }
+        }
 
     }
+
 }
