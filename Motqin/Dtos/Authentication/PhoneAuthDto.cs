@@ -29,5 +29,7 @@ namespace Motqin.Dtos.Authentication
 
         [Required(ErrorMessage = "Region is required.")]
         public string Region { get; set; }
+
+        public string? InviterCode { get; set; }
     }
 }

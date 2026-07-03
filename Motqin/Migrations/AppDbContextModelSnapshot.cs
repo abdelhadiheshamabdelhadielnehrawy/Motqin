@@ -734,14 +734,30 @@ namespace Motqin.Migrations
                     b.Property<byte>("GradeLevel")
                         .HasColumnType("tinyint");
 
+                    b.Property<string>("InvitationCode")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("InviterId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<bool>("IsProfileComplete")
                         .HasColumnType("bit");
+
+                    b.Property<DateOnly?>("LastLoginDate")
+                        .HasColumnType("date");
 
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("bit");
 
                     b.Property<DateTimeOffset?>("LockoutEnd")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("LoginStreak")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LongestStreak")
+                        .HasColumnType("int");
 
                     b.Property<string>("NormalizedEmail")
                         .HasMaxLength(256)
@@ -775,6 +791,11 @@ namespace Motqin.Migrations
                         .HasColumnType("nvarchar(256)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("InvitationCode")
+                        .IsUnique();
+
+                    b.HasIndex("InviterId");
 
                     b.HasIndex("NormalizedEmail")
                         .HasDatabaseName("EmailIndex");
@@ -1238,6 +1259,16 @@ namespace Motqin.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Motqin.Models.User", b =>
+                {
+                    b.HasOne("Motqin.Models.User", "Inviter")
+                        .WithMany("InvitedUsers")
+                        .HasForeignKey("InviterId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Inviter");
+                });
+
             modelBuilder.Entity("Motqin.Models.UserAddedQuestion", b =>
                 {
                     b.HasOne("Motqin.Models.Lesson", "Lesson")
@@ -1345,6 +1376,8 @@ namespace Motqin.Migrations
                     b.Navigation("CompetitionEntries");
 
                     b.Navigation("DistractionControls");
+
+                    b.Navigation("InvitedUsers");
 
                     b.Navigation("StudyPlans");
 

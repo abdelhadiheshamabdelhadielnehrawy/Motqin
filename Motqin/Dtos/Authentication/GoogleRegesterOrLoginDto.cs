@@ -3,5 +3,8 @@
     public class GoogleRegesterOrLoginDto
     {
         public string IdToken { get; set; }
+
+        public string? InviterCode { get; set; }
+
     }
 }
