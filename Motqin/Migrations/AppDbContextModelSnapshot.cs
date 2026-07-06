@@ -575,23 +575,17 @@ namespace Motqin.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<DateOnly>("Date")
-                        .HasColumnType("date");
-
-                    b.Property<TimeOnly>("EndTime")
-                        .HasColumnType("time");
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("int");
 
                     b.Property<int>("LessonID")
                         .HasColumnType("int");
 
-                    b.Property<DateOnly>("PlannedDate")
-                        .HasColumnType("date");
+                    b.Property<DateTime>("PlannedStart")
+                        .HasColumnType("datetime2");
 
-                    b.Property<TimeOnly>("PlannedEndTime")
-                        .HasColumnType("time");
-
-                    b.Property<TimeOnly>("PlannedStartTime")
-                        .HasColumnType("time");
+                    b.Property<int>("PlannedsDurationMinutes")
+                        .HasColumnType("int");
 
                     b.Property<int>("Score")
                         .HasColumnType("int");
@@ -599,8 +593,8 @@ namespace Motqin.Migrations
                     b.Property<int?>("SpacesRepititionSessionId")
                         .HasColumnType("int");
 
-                    b.Property<TimeOnly>("StartTime")
-                        .HasColumnType("time");
+                    b.Property<DateTime>("Start")
+                        .HasColumnType("datetime2");
 
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");

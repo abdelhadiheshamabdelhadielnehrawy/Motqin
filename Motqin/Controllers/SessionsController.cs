@@ -16,28 +16,33 @@ namespace Motqin.Controllers
             _sessionService = service;
         }
         [HttpGet("Start/{sessionId}")]
-        public async Task<ActionResult<StudySession>> StartStudySession(int sessionId, TimeOnly startTime, DateOnly date)
+        public async Task<ActionResult<StudySession>> StartStudySession(int sessionId, DateTime start)
         {
             var session = await _sessionService.GetStudySessionById(sessionId);
             if (session is null) return NotFound();
-            session.StartTime = startTime;
-            session.Date = date;
+            session.Start = start;
             session.Status = Enums.StudySessionStatuses.Inprogress;
             var spacedRepititionSession = session.SpacedRepetitionSession;
-            spacedRepititionSession.LastReviewDate = date;
+            if (spacedRepititionSession != null)
+            {
+                spacedRepititionSession.LastReviewDate = DateOnly.FromDateTime(start);
+            }
             return Ok(session);
         }
         [HttpGet("End/{sessionId}")]
-        public async Task<ActionResult<StudySession>> EndStudySession(int sessionId, TimeOnly endTime, int score)
+        public async Task<ActionResult<StudySession>> EndStudySession(int sessionId, int score)
         {
             var session = await _sessionService.GetStudySessionById(sessionId);
             if (session is null) return NotFound();
-            session.EndTime = endTime;
+            session.DurationMinutes = (int)(DateTime.UtcNow - session.Start).TotalMinutes;
             session.Score = score;
             session.Status = Enums.StudySessionStatuses.Completed;
 
             var spacedRepititionSession = session.SpacedRepetitionSession;
-            spacedRepititionSession.Score = (spacedRepititionSession.Score * spacedRepititionSession.RepetitionNumber + score) / (++spacedRepititionSession.RepetitionNumber);
+            if (spacedRepititionSession != null)
+            {
+                spacedRepititionSession.Score = (spacedRepititionSession.Score * spacedRepititionSession.RepetitionNumber + score) / (++spacedRepititionSession.RepetitionNumber);
+            }
             return Ok(session);
         }
     }

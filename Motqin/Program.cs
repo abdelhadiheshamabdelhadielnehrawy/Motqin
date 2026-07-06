@@ -53,6 +53,7 @@ namespace Motqin
             builder.Services.AddScoped<Services.IPlanService, Services.PlanService>();
             builder.Services.AddScoped<Services.ISessionService, Services.SessionService>();
             builder.Services.AddScoped<Services.IPlannerService, Services.PlannerService>();
+            builder.Services.AddScoped<Services.ICompetitionService, Services.CompetitionService>();
 
             //EmailService
             builder.Services.AddScoped<IEmailService, SendGridEmailService>();

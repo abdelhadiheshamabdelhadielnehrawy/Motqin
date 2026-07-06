@@ -12,12 +12,10 @@ namespace Motqin.Models.Session
         [Required]
         public string UserID { get; set; }
 
-        public TimeOnly StartTime { get; set; }
-        public TimeOnly EndTime { get; set; }
-        public DateOnly Date { get; set; }
-        public TimeOnly PlannedStartTime { get; set; }
-        public TimeOnly PlannedEndTime { get; set; }
-        public DateOnly PlannedDate { get; set; }
+        public DateTime Start { get; set; }
+        public int DurationMinutes { get; set; }
+        public DateTime PlannedStart { get; set; }
+        public int PlannedsDurationMinutes { get; set; }
         public StudySessionStatuses Status { get; set; }
         public int Score { get; set; }
 
