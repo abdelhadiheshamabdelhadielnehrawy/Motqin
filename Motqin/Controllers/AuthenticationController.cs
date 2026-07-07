@@ -1,4 +1,5 @@
-﻿using Google.Apis.Auth;
+﻿using Azure.Core;
+using Google.Apis.Auth;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -94,7 +95,7 @@ namespace Motqin.Controllers
         }
                 });
             }
-
+            var inviter = await _userManager.Users.SingleOrDefaultAsync(u => u.InvitationCode == userRegisterDto.InviterCode);
             User newUser = new User()
             {
 
@@ -104,7 +105,7 @@ namespace Motqin.Controllers
                 EmailConfirmed = false,
                 SecurityStamp = Guid.NewGuid().ToString(),
                 CreatedAt = DateTime.UtcNow,
-
+                Inviter = inviter,
                 //  default values 
                 Country = "Egypt",
                 EducationalStage = EducationalStage.Secondary,
@@ -243,7 +244,7 @@ namespace Motqin.Controllers
                 {
                     return Unauthorized("Email is not confirmed. Please check your inbox.");
                 }
-
+                LoginStreak(userExists);
                 var tokenValue = await GenerateJWTTokenAsync(userExists, null);
                 return Ok(tokenValue);
             }
@@ -385,6 +386,7 @@ namespace Motqin.Controllers
 
             // Check if user already exists
             var user = await _userManager.FindByEmailAsync(payload.Email);
+            var inviter = await _userManager.Users.SingleOrDefaultAsync(u => u.InvitationCode == model.InviterCode);
 
             if (user == null)
             {
@@ -396,7 +398,7 @@ namespace Motqin.Controllers
                     EmailConfirmed = true,
                     SecurityStamp = Guid.NewGuid().ToString(),
                     CreatedAt = DateTime.UtcNow,
-
+                    Inviter = inviter,
                     Country = "Egypt",
                     EducationalStage = EducationalStage.Secondary,
                     GradeLevel = GradeLevel.Third
@@ -411,7 +413,7 @@ namespace Motqin.Controllers
 
             // Generate your JWT
             var token = await GenerateJWTTokenAsync(user, null);
-
+            LoginStreak(user);
             return Ok(token);
         }
         // =======================================================
@@ -535,6 +537,7 @@ namespace Motqin.Controllers
                 }
 
                 var token = await GenerateJWTTokenAsync(existingUser, null);
+                LoginStreak(existingUser);
                 return Ok(new { Message = "Login successful.", Token = token, NeedsSignup = false });
             }
 
@@ -596,6 +599,7 @@ namespace Motqin.Controllers
             {
                 return Unauthorized(new { Message = "You must verify your phone number before completing registration." });
             }
+            var inviter = await _userManager.Users.SingleOrDefaultAsync(u => u.InvitationCode == dto.InviterCode);
 
             User newUser = new User()
             {
@@ -610,7 +614,8 @@ namespace Motqin.Controllers
                 CreatedAt = DateTime.UtcNow,
                 Country = "Egypt",
                 EducationalStage = EducationalStage.Secondary,
-                GradeLevel = GradeLevel.Third
+                GradeLevel = GradeLevel.Third,
+                Inviter = inviter
             };
 
             string randomPassword = Guid.NewGuid().ToString() + "Aa1@";
@@ -822,7 +827,7 @@ namespace Motqin.Controllers
 
             // 6. Generate your application's JWT
             var token = await GenerateJWTTokenAsync(user, null);
-
+            LoginStreak(user);
             return Ok(token);
         }
         // Returns null if allowed; otherwise an IActionResult describing the rejection.
@@ -878,6 +883,29 @@ namespace Motqin.Controllers
             }
         }
 
+        private void LoginStreak(User user)
+        {
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+            if (user.LastLoginDate != null)
+            {
+                var days = today.DayNumber - user.LastLoginDate.Value.DayNumber;
+                switch(days)
+                {
+                    case 0: break;
+                    case 1:
+                        user.LoginStreak++;
+                        break;
+                    default:
+                        user.LoginStreak = 1;
+                        break;
+                }
+            }else
+            {
+                user.LoginStreak = 1;
+            }
+                user.LastLoginDate = today;
+        }
     }
 
 }

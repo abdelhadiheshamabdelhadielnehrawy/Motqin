@@ -71,10 +71,6 @@ namespace Motqin.Data
         public DbSet<UserLessons> UserToBeStudiedLessons { get; set; }
         public DbSet<FreeTime> UserFreeTimes { get; set; }
 
-
-        public DbSet<UserLessons> UserToBeStudiedLessons { get; set; }
-        public DbSet<FreeTime> UserFreeTimes { get; set; }
-
         // =========================
         // Fluent API Configuration
         // =========================
@@ -210,6 +206,15 @@ namespace Motqin.Data
                 .HasOne(x => x.Lesson)
                 .WithMany(x => x.UsersToStudy)
                 .HasForeignKey(x => x.LessonId);
+
+            modelBuilder.Entity<User>()
+                .HasOne(u => u.Inviter)
+                .WithMany(u => u.InvitedUsers)
+                .HasForeignKey(u => u.InviterId)
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<User>()
+                .HasIndex(u => u.InvitationCode)
+                .IsUnique();
         }
     }
 }

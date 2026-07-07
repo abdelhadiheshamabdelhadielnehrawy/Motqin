@@ -4,6 +4,7 @@ using Microsoft.SemanticKernel;
 using Microsoft.SemanticKernel.Connectors.Google;
 using Motqin.Dtos.Planner;
 using Motqin.Models;
+using Motqin.Models.Session;
 using Motqin.Services;
 using System.Text.Json;
 
@@ -42,13 +43,6 @@ namespace Motqin.Controllers
             await plannerService.DeleteFreeTime(id);
             return NoContent();
         }
-
-        [HttpGet]
-        public async Task<IActionResult> MakePlan(string UserId)
-        {
-            await plannerService.Plan(UserId);
-            return Ok();
-        }
         
         [HttpPost("generate-schedule")]
         public async Task<IActionResult> GenerateSchedule([FromQuery] string userId)
@@ -69,8 +63,7 @@ namespace Motqin.Controllers
             - Never schedule overlapping sessions.
             - Provide a brief focus tip tailored to the specific topic.
             -CRITICAL OUTPUT FORMATTING:
-            - All time strings for PlannedStartTime and PlannedEndTime MUST use the exact strict format: "HH:mm:ss" (e.g., "14:30:00"). Do not include dates, AM/PM indicators, or localized strings.
-
+            
             AVAILABLE TIME SLOTS:
             {JsonSerializer.Serialize(freeTimeSlots)}
 
@@ -106,10 +99,19 @@ namespace Motqin.Controllers
             {
                 return BadRequest("The AI engine failed to generate a coherent structural plan.");
             }
-
-            // 6. Map and persist to DB here...
-            // foreach (var slot in structuredPlan.ScheduledSlots) { ... }
-
+            List<StudySession> sessions = new List<StudySession>();
+            foreach (var session in structuredPlan.sessions)
+            {
+                var studySession = new StudySession()
+                {
+                    UserID = session.UserID,
+                    PlannedStart = session.PlannedStart,
+                    PlannedsDurationMinutes = session.PlannedDurationMinutes,
+                    SpacesRepititionSessionId = session.SpacesRepititionSessionId
+                };
+            }
+            await plannerService.SavePlan(sessions);
+            
             return Ok(new
             {
                 Message = "Schedule successfully generated and saved.",

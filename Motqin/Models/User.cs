@@ -19,6 +19,14 @@ namespace Motqin.Models
         public EducationalStage EducationalStage { get; set; }
         public GradeLevel GradeLevel { get; set; }
         public bool IsProfileComplete { get; set; } = false;
+        public string InvitationCode { get; set; } = Guid.NewGuid().ToString("N")[..8].ToUpper();
+        public string? InviterId {  get; set; }
+        public User Inviter { get; set; }
+        public ICollection<User> InvitedUsers { get; set; } = [];
+        public int InvitationNo => InvitedUsers.Count;
+        public DateOnly? LastLoginDate { get; set; }
+        public int LoginStreak { get; set; } = 0;
+        public int LongestStreak { get; set; } = 0;
 
         // Navigation properties
         public virtual ICollection<SpacedRepetitionSession> StudySessions { get; set; } = [];

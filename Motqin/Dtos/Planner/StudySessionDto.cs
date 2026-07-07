@@ -4,7 +4,7 @@
     (
         string UserID,
         DateTime PlannedStart,
-        DateTime PlannedEnd,
+        int PlannedDurationMinutes,
         int? SpacesRepititionSessionId
     );
 }

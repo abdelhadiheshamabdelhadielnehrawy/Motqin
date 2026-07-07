@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Motqin.Data;
 using Motqin.Dtos.Planner;
 using Motqin.Models;
+using Motqin.Models.Session;
 
 namespace Motqin.Services
 {
@@ -15,7 +16,7 @@ namespace Motqin.Services
         Task<IEnumerable<FreeTime>> GetFreeTimes(string UserId);
         Task<IEnumerable<ToReviewDto>> GetLessonsToReview(string UserId);
         Task<IEnumerable<ToStudyDto>> GetLessonsToStudy(string UserId);
-        Task<string> Plan(string UserId);
+        Task SavePlan(IEnumerable<StudySession> sessions);
     }
 
     public class PlannerService : IPlannerService
@@ -100,30 +101,10 @@ namespace Motqin.Services
         })
         .ToListAsync();
 
-        public async Task<string> Plan(string UserId)
+        public async Task SavePlan(IEnumerable<StudySession> sessions)
         {
-            var lessons = context.UserToBeStudiedLessons.Where(lesson => lesson.UserId == UserId).Select(l => l.Lesson);
-            var freetimes = context.UserFreeTimes.Where(f => f.UserId == UserId);
-            string? apiKey = Environment.GetEnvironmentVariable("GeminiApiKey");
-            if (apiKey != null)
-            {
-                var client = new Client(apiKey: apiKey);
-                try
-                {
-                    var response = await client.Models.GenerateContentAsync(
-                        model: "gemini-2.5-flash",
-                        contents: "Explain the concept of 'async/await' in C# in two sentences."
-                    );
-                    string reply = response.Candidates[0].Content.Parts[0].Text;
-                    if (reply != null) return reply;
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error: {ex.Message}");
-                }
-
-            }
-            return string.Empty;
+            await context.StudySessions.AddRangeAsync(sessions);
+            await context.SaveChangesAsync();
         }
     }
 }

@@ -12,5 +12,6 @@ namespace Motqin.Dtos.Authentication
         [Required]
         public string Password { get; set; }
 
+        public string? InviterCode { get; set; }
     }
 }
